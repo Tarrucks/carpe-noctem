@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carpe Noctem — Master Business Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#07090f;
+  --night2:#0d1117;
+  --night3:#141a24;
+  --night4:#1c2535;
+  --amber:#f5a623;
+  --amber-dim:#c27c0e;
+  --amber-glow:rgba(245,166,35,0.12);
+  --amber-glow2:rgba(245,166,35,0.06);
+  --teal:#2dd4bf;
+  --teal-dim:#0d9488;
+  --green:#22c55e;
+  --red:#f87171;
+  --blue:#60a5fa;
+  --text:#e8e4d9;
+  --text2:#9e9a8e;
+  --text3:#6b6760;
+  --border:rgba(245,166,35,0.15);
+  --border2:rgba(245,166,35,0.08);
+  --card:rgba(255,255,255,0.03);
+  --card2:rgba(255,255,255,0.05);
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--night);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;min-height:100vh;overflow-x:hidden}
+
+/* Stars background */
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(245,166,35,0.04) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(45,212,191,0.03) 0%,transparent 60%);pointer-events:none;z-index:0}
+
+.app{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+
+/* Header */
+.header{text-align:center;padding:32px 0 28px;border-bottom:1px solid var(--border2);margin-bottom:24px}
+.header-eyebrow{font-family:'DM Mono',monospace;font-size:11px;color:var(--amber);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px;opacity:.8}
+.header-title{font-family:'Playfair Display',serif;font-size:clamp(28px,6vw,42px);font-weight:700;line-height:1.1;background:linear-gradient(135deg,var(--amber) 0%,#fde68a 50%,var(--amber) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+.header-sub{font-size:13px;color:var(--text2);letter-spacing:.02em}
+.glow-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber),0 0 16px var(--amber);margin:0 8px;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+/* Score bar */
+.score-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px}
+.score-card{background:var(--card);border:1px solid var(--border2);border-radius:var(--radius);padding:14px 16px;text-align:center;transition:border-color .2s}
+.score-card:hover{border-color:var(--border)}
+.score-lbl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.score-val{font-size:24px;font-weight:600;font-family:'Playfair Display',serif}
+.sv-amber{color:var(--amber)}
+.sv-green{color:var(--green)}
+.sv-teal{color:var(--teal)}
+.sv-blue{color:var(--blue)}
+
+/* Nav */
+.nav{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:20px;background:var(--night2);border:1px solid var(--border2);border-radius:12px;padding:4px}
+.ntab{font-size:12px;padding:7px 13px;border-radius:8px;border:none;cursor:pointer;background:transparent;color:var(--text2);transition:all .15s;white-space:nowrap;font-family:'DM Sans',sans-serif;font-weight:500;letter-spacing:.01em}
+.ntab:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.ntab.active{background:var(--amber-glow);color:var(--amber);border:1px solid var(--border)}
+
+.panel{display:none}.panel.active{display:block}
+
+/* Section heading */
+.sh{font-size:10px;font-weight:600;color:var(--amber);text-transform:uppercase;letter-spacing:.1em;margin:20px 0 10px;opacity:.8}
+.sh:first-child{margin-top:0}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border2);border-radius:var(--radius);padding:14px 18px;margin-bottom:8px;transition:border-color .2s}
+.card:hover{border-color:var(--border)}
+.card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px}
+
+.row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border2)}
+.row:last-child{border-bottom:none}
+.rval{font-size:13px;font-weight:600;color:var(--text)}
+.rdesc{font-size:12px;color:var(--text2);line-height:1.6;flex:1}
+
+/* Badges */
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px;white-space:nowrap;letter-spacing:.03em}
+.bg{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.2)}
+.ba{background:rgba(251,191,36,.12);color:#fbbf24;border:1px solid rgba(251,191,36,.2)}
+.br{background:rgba(248,113,113,.12);color:#f87171;border:1px solid rgba(248,113,113,.2)}
+.bb{background:rgba(96,165,250,.12);color:#93c5fd;border:1px solid rgba(96,165,250,.2)}
+.bt{background:rgba(45,212,191,.12);color:var(--teal);border:1px solid rgba(45,212,191,.2)}
+.bx{background:rgba(255,255,255,.06);color:var(--text2);border:1px solid var(--border2)}
+.bam{background:var(--amber-glow);color:var(--amber);border:1px solid var(--border)}
+
+/* Expert grid */
+.expert-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:600px){.expert-grid{grid-template-columns:1fr}}
+.expert-domain{background:var(--card);border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden;transition:border-color .2s}
+.expert-domain:hover{border-color:var(--border)}
+.expert-header{padding:12px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.expert-header-left{flex:1}
+.domain-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}
+.domain-bar-wrap{display:flex;align-items:center;gap:6px}
+.domain-bar-bg{flex:1;height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.domain-bar-fill{height:4px;border-radius:2px;transition:width .5s ease}
+.domain-score{font-size:12px;font-family:'DM Mono',monospace;color:var(--amber);min-width:28px;text-align:right}
+.chevron{font-size:10px;color:var(--text3);transition:transform .2s;flex-shrink:0}
+.expert-body{display:none;border-top:1px solid var(--border2);padding:10px 14px}
+.expert-body.open{display:block}
+.expert-row{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--border2)}
+.expert-row:last-child{border-bottom:none}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.dot-g{background:#22c55e}
+.dot-a{background:#f59e0b}
+.dot-r{background:#f87171}
+.expert-name{font-size:11px;font-weight:600;color:var(--text2);min-width:130px;flex-shrink:0}
+.expert-take{font-size:11px;color:var(--text3);line-height:1.55;flex:1}
+
+/* Funding rows */
+.fund-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border2)}
+.fund-row:last-child{border-bottom:none}
+.fund-info{flex:1}
+.fund-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px}
+.fund-desc{font-size:12px;color:var(--text2);line-height:1.5}
+.fund-amt{text-align:right;flex-shrink:0;min-width:90px}
+.fund-num{font-size:13px;font-weight:600;color:var(--amber);white-space:nowrap}
+
+/* Pipeline */
+.pipeline-stages{display:flex;gap:0;margin-bottom:16px;overflow-x:auto;padding-bottom:4px}
+.stage{background:var(--card);border:1px solid var(--border2);padding:10px 14px;flex:1;min-width:100px;position:relative;transition:border-color .2s}
+.stage:not(:last-child)::after{content:'→';position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:var(--amber);font-size:14px;z-index:2}
+.stage:first-child{border-radius:8px 0 0 8px}
+.stage:last-child{border-radius:0 8px 8px 0}
+.stage:hover{border-color:var(--border)}
+.stage-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.stage-val{font-size:16px;font-weight:700;font-family:'Playfair Display',serif;color:var(--amber)}
+.stage-sub{font-size:10px;color:var(--text3);margin-top:2px}
+
+.rev-bar{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border2)}
+.rev-bar:last-child{border-bottom:none}
+.rev-label{font-size:12px;color:var(--text2);width:170px;flex-shrink:0}
+.rev-bar-bg{flex:1;height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}
+.rev-bar-fill{height:8px;border-radius:4px;transition:width .6s ease}
+.rev-est{font-size:12px;font-family:'DM Mono',monospace;color:var(--text2);min-width:110px;text-align:right;white-space:nowrap}
+
+/* Supply chain */
+.chain-step{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border2)}
+.chain-step:last-child{border-bottom:none}
+.step-icon{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}
+.si-r{background:rgba(248,113,113,.15);color:#f87171;border:1px solid rgba(248,113,113,.25)}
+.si-a{background:rgba(251,191,36,.12);color:#fbbf24;border:1px solid rgba(251,191,36,.2)}
+.si-g{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.2)}
+.si-t{background:rgba(45,212,191,.12);color:var(--teal);border:1px solid rgba(45,212,191,.2)}
+
+/* Checklist */
+.checklist-item{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--border2);cursor:pointer;transition:background .1s;border-radius:4px;padding-left:4px}
+.checklist-item:last-child{border-bottom:none}
+.checklist-item:hover{background:rgba(255,255,255,.02)}
+.checkbox{width:16px;height:16px;border-radius:3px;border:1px solid var(--text3);flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .15s;color:transparent}
+.checkbox.done{background:var(--amber-glow);border-color:var(--amber);color:var(--amber)}
+.ci-text{font-size:12px;flex:1;line-height:1.5;color:var(--text)}
+.ci-text.done{text-decoration:line-through;color:var(--text3)}
+
+/* Tip box */
+.tip{border-left:2px solid;padding:10px 14px;border-radius:0 8px 8px 0;font-size:12px;line-height:1.65;margin-bottom:12px}
+.tip-amber{border-color:var(--amber);background:var(--amber-glow2);color:#fde68a}
+.tip-green{border-color:#22c55e;background:rgba(34,197,94,.06);color:#86efac}
+.tip-teal{border-color:var(--teal);background:rgba(45,212,191,.06);color:#5eead4}
+.tip-red{border-color:#f87171;background:rgba(248,113,113,.06);color:#fca5a5}
+
+/* Msg card */
+.msg-card{border:1px solid var(--border2);border-radius:var(--radius);padding:14px 18px;margin-bottom:8px;background:var(--card)}
+.msg-headline{font-family:'Playfair Display',serif;font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px;line-height:1.3}
+.msg-sub{font-size:12px;color:var(--text2);line-height:1.6}
+
+/* Growth program cards */
+.growth-card{background:var(--card);border:1px solid var(--border2);border-radius:var(--radius);padding:13px 16px;margin-bottom:8px}
+.growth-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.growth-desc{font-size:12px;color:var(--text2);line-height:1.55}
+.growth-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+
+/* Timeline */
+.tl-item{display:flex;gap:14px;padding-bottom:16px}
+.tl-left{display:flex;flex-direction:column;align-items:center;width:32px;flex-shrink:0}
+.tl-dot-outer{width:12px;height:12px;border-radius:50%;border:2px solid var(--amber);background:var(--night);flex-shrink:0;box-shadow:0 0 8px rgba(245,166,35,.4)}
+.tl-line{flex:1;width:1px;background:linear-gradient(to bottom,var(--border),transparent)}
+.tl-content{flex:1;padding-top:-2px}
+.tl-month{font-size:10px;font-weight:600;color:var(--amber);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.tl-text{font-size:12px;color:var(--text2);line-height:1.55}
+
+/* Contact grid */
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:500px){.contact-grid{grid-template-columns:1fr}}
+.contact-card{background:var(--card);border:1px solid var(--border2);border-radius:8px;padding:10px 12px}
+.contact-org{font-size:11px;font-weight:600;color:var(--amber);margin-bottom:2px;text-transform:uppercase;letter-spacing:.05em}
+.contact-name{font-size:12px;color:var(--text);font-weight:500;margin-bottom:2px}
+.contact-detail{font-size:11px;color:var(--text3);line-height:1.5}
+
+/* Overall verdict */
+.verdict{background:var(--amber-glow);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:20px;text-align:center}
+.verdict-score{font-family:'Playfair Display',serif;font-size:48px;font-weight:700;color:var(--amber);line-height:1}
+.verdict-label{font-size:12px;color:var(--amber);opacity:.8;margin-top:4px;letter-spacing:.05em}
+.verdict-text{font-size:13px;color:var(--text2);margin-top:10px;line-height:1.65;max-width:600px;margin-left:auto;margin-right:auto}
+
+/* Grid helpers */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:500px){.g2{grid-template-columns:1fr}}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:500px){.g3{grid-template-columns:1fr 1fr}}
+.metric-sm{background:var(--card);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;text-align:center}
+.msm-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.msm-val{font-size:20px;font-weight:700;font-family:'Playfair Display',serif}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--night2)}
+::-webkit-scrollbar-thumb{background:var(--amber-dim);border-radius:2px}
+
+/* Link */
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Urgency pill inline */
+.up{font-size:10px;padding:2px 7px;border-radius:3px;white-space:nowrap;margin-left:4px}
+.up-r{background:rgba(248,113,113,.15);color:#f87171}
+.up-a{background:rgba(251,191,36,.12);color:#fbbf24}
+.up-x{background:rgba(255,255,255,.06);color:var(--text3)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-eyebrow">Expert Business Intelligence Dashboard</div>
+  <div class="header-title">Carpe Noctem, LLC</div>
+  <div class="header-sub">
+    <span class="glow-dot"></span>
+    Randall Prengler · Jupiter, Florida · Seize the Night
+    <span class="glow-dot"></span>
+  </div>
+</div>
+
+<!-- SCORE ROW -->
+<div class="score-row">
+  <div class="score-card"><div class="score-lbl">50-Expert Score</div><div class="score-val sv-amber">74/100</div></div>
+  <div class="score-card"><div class="score-lbl">Total Funding Universe</div><div class="score-val sv-green">$1.1M+</div></div>
+  <div class="score-card"><div class="score-lbl">FL Private Sites (now)</div><div class="score-val sv-teal">Zero</div></div>
+  <div class="score-card"><div class="score-lbl">FL Native Species</div><div class="score-val sv-blue">56</div></div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="ntab active" onclick="sw('experts')">◈ 50 Experts</button>
+  <button class="ntab" onclick="sw('funding')">◈ Funding Stack</button>
+  <button class="ntab" onclick="sw('pipeline')">◈ Revenue Pipeline</button>
+  <button class="ntab" onclick="sw('supply')">◈ Supply Chain</button>
+  <button class="ntab" onclick="sw('growth')">◈ Growth Programs</button>
+  <button class="ntab" onclick="sw('messaging')">◈ Brand & Messaging</button>
+  <button class="ntab" onclick="sw('action')">◈ Action Plan</button>
+</div>
+
+<!-- ═══════════════════════════════ EXPERTS ═══════════════════════════════ -->
+<div id="tab-experts" class="panel active">
+
+<div class="verdict">
+  <div class="score-lbl" style="margin-bottom:6px">Consensus Verdict</div>
+  <div class="verdict-score">74</div>
+  <div class="verdict-label">VIABLE — STRONG CONDITIONS</div>
+  <div class="verdict-text">Across 10 expert domains with 5 specialists each, Carpe Noctem scores 74/100. The concept is differentiated, the founder is uniquely qualified, and the Florida market is genuinely underserved. Core risks are seasonal dependency, hurricane exposure, and light pollution creep — all manageable with Randall's infrastructure background. This is not just a good idea. In Randall's hands specifically, it may be the best-positioned firefly business in the country.</div>
+</div>
+
+<p style="font-size:12px;color:var(--text3);margin-bottom:14px">Click any domain to expand all 5 expert opinions. Color dot = sentiment: green positive, amber cautionary, red risk flag.</p>
+
+<div class="expert-grid" id="expertGrid"></div>
+</div>
+
+<!-- ═══════════════════════════════ FUNDING ═══════════════════════════════ -->
+<div id="tab-funding" class="panel">
+
+<div class="tip tip-amber"><strong>Stacking strategy:</strong> These grants fund different cost categories — they don't conflict. The path to $800K+ is: (1) LLC applies for SBIR + VISIT FL + HOT grants directly. (2) Nonprofit arm (or fiscal sponsor) applies for EPA WPDG + NFWF Five Star + FDACS. (3) Local gov co-applicant (Martin or Palm Beach County) applies for TPWD-equivalent state park grants. Run all three tracks simultaneously.</div>
+
+<div class="sh">Grants — Immediate / Open Now</div>
+<div class="card">
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">EPA Region 4 — Wetland Program Development Grant <span class="badge br">Apr 24 deadline</span></div><div class="fund-desc">Florida is EPA Region 4 (Atlanta). Contact: <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="1d707271716433707c6f6974735d786d7c337a726b">[email&#160;protected]</a>. Mangrove + freshwater wetland habitat = direct fit. Funds wetland mapping, monitoring, conservation, education. Nonprofit or local gov required as primary applicant. Get a pre-application call this week — they actively help applicants frame projects correctly.</div></div>
+    <div class="fund-amt"><div class="fund-num">$50K–$500K</div><span class="badge bb">Federal</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">VISIT FLORIDA — Small Business Tourism Grant <span class="badge bg">Open</span></div><div class="fund-desc">Dollar-for-dollar reimbursement for tourism marketing: digital, social media, website, print. Florida-only. LLC eligible directly. Fastest grant available. Apply at visitflorida.org/grants — <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="e28590838c9691a2b4abb1abb6a4aeadb0aba6a3cc8d9085">[email&#160;protected]</a>. Requires VISIT FL grant logo in marketing. No other grant this accessible exists in Florida.</div></div>
+    <div class="fund-amt"><div class="fund-num">Up to $5K</div><span class="badge bg">LLC direct</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">NFWF Five Star & Urban Waters Restoration <span class="badge ba">Jan cycle</span></div><div class="fund-desc">National Fish and Wildlife Foundation. Invertebrate/wetland habitat restoration, community education, citizen science. Average award $45K. Requires 50% match and diverse local partnerships. Applications open November for January close. Begin building your partnership list now. Rachel Dawson: <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="0f5d6e6c676a63214b6e787c60614f6169786921607d68">[email&#160;protected]</a>.</div></div>
+    <div class="fund-amt"><div class="fund-num">$30K–$60K</div><span class="badge bb">Federal hybrid</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">FloridaCommerce — Job Growth Grant Fund <span class="badge bg">Open</span></div><div class="fund-desc">Up to $500K for workforce training and public infrastructure that creates Florida jobs. Eco-guide training + boardwalk/trail infrastructure qualifies. Apply through Palm Beach or Martin County Economic Development Office — county submits on your behalf. Randall's local network makes this conversation easier.</div></div>
+    <div class="fund-amt"><div class="fund-num">Up to $500K</div><span class="badge bg">State</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">FDACS — Conservation, Wildlife Habitat & Eco-Education <span class="badge bg">Rolling</span></div><div class="fund-desc">Florida Dept of Agriculture & Consumer Services funds native plant restoration, wildlife habitat creation, and eco-education in Florida. Firefly habitat work is wildlife conservation by definition. Check fdacs.gov/grants for current cycle. Strong fit especially for native plant buffer zone funding.</div></div>
+    <div class="fund-amt"><div class="fund-num">Varies</div><span class="badge bg">State</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">Palm Beach County TDC — Hotel Occupancy Tax Events Grant <span class="badge bg">Rolling</span></div><div class="fund-desc">Tourism Development Council allocates HOT funds for events driving overnight hotel stays. A Carpe Noctem Firefly Festival qualifies directly and unambiguously. Contact the Palm Beach County TDC Director — Randall's 30-year local business presence accelerates this. Martin County TDC also accessible for Jonathan Dickinson area.</div></div>
+    <div class="fund-amt"><div class="fund-num">$5K–$50K</div><span class="badge bg">County</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">NOAA Coastal Resilience Grant — Florida Mangrove Sites <span class="badge ba">Annual</span></div><div class="fund-desc">If site is near mangrove/coastal wetland, NOAA funds restoration, public education, and monitoring. Florida Sea Grant administers regionally. Firefly habitat in mangroves = dual qualification: invertebrate conservation + coastal resilience. Apply through Florida Sea Grant at UF IFAS. Annual cycle.</div></div>
+    <div class="fund-amt"><div class="fund-num">$25K–$200K</div><span class="badge bb">Federal NOAA</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">NFWF Pollinator-Friendly Practices — Roadsides & Rights-of-Way <span class="badge bg">Active 2026</span></div><div class="fund-desc">Fireflies qualify as invertebrate pollinators under NFWF's broad definition. Fund native vegetation planting on roadsides and rights-of-way adjacent to your site — creating larval habitat buffer zones with federal dollars. Low competition category, strong ecological fit.</div></div>
+    <div class="fund-amt"><div class="fund-num">Varies</div><span class="badge bb">Federal hybrid</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">USDA NIFA SBIR Phase I — Insect Frass / Circular Ag <span class="badge ba">Opens July 2026</span></div><div class="fund-desc">For-profit LLC eligible directly. R&D on insect frass as soil amendment, chitosan pest deterrence, and circular agriculture systems. Partner with UF IFAS (Gainesville) or FAU (Boca Raton, 20 min from Jupiter) as co-applicant — dramatically improves award probability. Phase I = $175K, 8 months. Phase II = $600K.</div></div>
+    <div class="fund-amt"><div class="fund-num">$175K–$600K</div><span class="badge bg">LLC direct</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">NextEra / FPL Environmental Foundation (Randall's Network) <span class="badge bam">Warm lead</span></div><div class="fund-desc">NextEra Energy Foundation and FPL fund conservation, wetland restoration, and community environmental education across Florida. Most applicants can't access this. Randall can call people he knows directly. This is a warm conversation, not a cold grant application — the most valuable funding in this list per hour of effort.</div></div>
+    <div class="fund-amt"><div class="fund-num">$10K–$100K</div><span class="badge bam">Corporate</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">FedEx Small Business Grant Contest <span class="badge ba">Opens Feb 2027</span></div><div class="fund-desc">Annual national competition. Sustainability + circular economy narratives perform extremely well. FedEx is also a funder of NFWF Five Star — brand alignment is real. Top prize $30K cash + $5K services. Apply February 2027 with Season 1 data in hand. The circular story (tours → habitat → frass → soil → more fireflies) is a strong differentiator.</div></div>
+    <div class="fund-amt"><div class="fund-num">Up to $30K</div><span class="badge ba">Annual</span></div>
+  </div>
+</div>
+
+<div class="sh">Loans & Credit Programs</div>
+<div class="card">
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">SBA 7(a) — Live Oak Bank Eco-Tourism Desk</div><div class="fund-desc">Live Oak Bank (Wilmington, NC) has a dedicated outdoor hospitality and eco-tourism lending team — one of the only US banks with underwriters who understand seasonal nature businesses. Randall's 30-year entrepreneurial track record is a top-tier 7(a) applicant profile. Call: 910-790-5867. Variable or fixed, 10-year terms for working capital, 25-year for real estate.</div></div>
+    <div class="fund-amt"><div class="fund-num">Up to $5M</div><span class="badge bg">SBA</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">SBA 504 — Land & Eco-Facility Construction</div><div class="fund-desc">Best loan for purchasing land, building, or substantially improving an eco-facility. Structure: 50% bank + 40% CDC (Sunshine State CDC in Florida) + 10% down. Fixed rate, 25-year terms for real estate. If Randall identifies a permanent Carpe Noctem site, this is the vehicle to own it. SBA 504 tangible net worth requirement: under $20M; average net income under $6.5M after tax.</div></div>
+    <div class="fund-amt"><div class="fund-num">$2M–$15M</div><span class="badge bg">SBA</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">Florida Small Business Emergency Bridge Loan</div><div class="fund-desc">Zero-interest short-term bridge loan up to $50K, activated after governor disaster declarations. Florida's hurricane exposure makes this critical to know before you need it. Apply within days of any storm declaration through FloridaCommerce. This is Carpe Noctem's hurricane survival plan — not if, but when.</div></div>
+    <div class="fund-amt"><div class="fund-num">$50K, 0%</div><span class="badge ba">Contingency</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">TSBCI — Texas Small Business Credit Initiative (if expanding)</div><div class="fund-desc">If Carpe Noctem expands to Texas (Hill Country eco-circuit), TSBCI reduces lender risk enabling loan approvals that conventional underwriting would decline. Access through participating Texas lenders. Especially useful for multi-state expansion without long TX revenue history.</div></div>
+    <div class="fund-amt"><div class="fund-num">Varies</div><span class="badge bx">Expansion</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">Revenue-Based Financing (Clearco / Capchase)</div><div class="fund-desc">Non-dilutive advance against future ticket and event bookings. Ideal for seasonal cash flow: borrow in March against the summer season to fund spring marketing, staffing, and setup. Repay from summer revenue. No equity loss, no personal guarantee. Requires ~3 months of booking revenue history to access.</div></div>
+    <div class="fund-amt"><div class="fund-num">$10K–$2M</div><span class="badge bx">Rev-based</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">Palm Beach SBDC (FAU campus) — Free Consulting & Grant Access</div><div class="fund-desc">39 SBDC centers across Florida. The FAU campus (Boca Raton, 20 min south) offers free one-on-one consulting, grant proposal writing help, and connections to local philanthropic funds inaccessible otherwise. SBDC advisors are often former entrepreneurs. Use aggressively — it's genuinely free and high-value.</div></div>
+    <div class="fund-amt"><div class="fund-num">Free</div><span class="badge bg">sbdc.fau.edu</span></div>
+  </div>
+  <div class="fund-row">
+    <div class="fund-info"><div class="fund-name">Florida Venture Capital Program + Impact Angel Networks</div><div class="fund-desc">FloridaCommerce's VC program connects early-stage FL companies to vetted investors. Central Florida Angel Network, Florida Funders, and Miami-based impact investors are accessible. The conservation + circular economy + experiential tourism model fits the "economic resilience" mandate for impact-first VCs who accept 3–5× vs 10×.</div></div>
+    <div class="fund-amt"><div class="fund-num">$50K–$1M</div><span class="badge bx">Equity</span></div>
+  </div>
+</div>
+
+<div class="sh">Non-Cash Programs with Major Value</div>
+<div class="card">
+  <div class="fund-row"><div class="fund-info"><div class="fund-name">Xerces Society — Sustainable Firefly Tourism Certification</div><div class="fund-desc">Co-branding, site listing on their tourism map, media mentions, grant co-sponsorship eligibility. This is the single highest-leverage non-cash action. Contact: <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="b9d0d7dfd6f9c1dccbdadcca97d6cbde">[email&#160;protected]</a> / xerces.org/fireflies.</div></div><div class="fund-amt"><span class="badge bt">Credibility</span></div></div>
+  <div class="fund-row"><div class="fund-info"><div class="fund-name">International Dark Sky Place Designation (IDA)</div><div class="fund-desc">Randall's energy expertise makes the technical light pollution audit achievable in-house. IDA designation = legal protection from development encroachment + national press coverage + additional grant eligibility. darksky.org.</div></div><div class="fund-amt"><span class="badge bt">Protection</span></div></div>
+  <div class="fund-row"><div class="fund-info"><div class="fund-name">UF IFAS Research Partnership</div><div class="fund-desc">University of Florida's firefly research program is in Gainesville + regional extension offices. A formal partnership gives: larval banking, species data, citizen science program, co-authorship credits, USDA SBIR and NSF co-applicant eligibility.</div></div><div class="fund-amt"><span class="badge bt">R&D</span></div></div>
+  <div class="fund-row"><div class="fund-info"><div class="fund-name">Conservation Easement (Tax Benefit)</div><div class="fund-desc">Donate development rights on the habitat parcel to Hill Country Conservancy or Florida-equivalent land trust. Returns: property tax reduction, federal income tax deduction (up to 50% AGI), and estate tax benefits. Permanent — use on non-core land only. Texas Land Conservancy or Florida's Nature Conservancy.</div></div><div class="fund-amt"><span class="badge bx">Tax tool</span></div></div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════ PIPELINE ═══════════════════════════════ -->
+<div id="tab-pipeline" class="panel">
+
+<div class="sh">Revenue Pipeline — Year 1 → Year 3</div>
+<div class="pipeline-stages">
+  <div class="stage"><div class="stage-label">Setup / Pre-rev</div><div class="stage-val">$0</div><div class="stage-sub">Grants + SBA loan</div></div>
+  <div class="stage"><div class="stage-label">Season 1 (partial)</div><div class="stage-val">$55K</div><div class="stage-sub">Tours + events</div></div>
+  <div class="stage"><div class="stage-label">Year 1 full</div><div class="stage-val">$120K</div><div class="stage-sub">+ corporate + edu</div></div>
+  <div class="stage"><div class="stage-label">Year 2</div><div class="stage-val">$280K</div><div class="stage-sub">+ hotels + frass</div></div>
+  <div class="stage"><div class="stage-label">Year 3+</div><div class="stage-val">$500K+</div><div class="stage-sub">Multi-site + EL line</div></div>
+</div>
+
+<div class="sh">Revenue Streams — Relative Annual Potential (Year 2)</div>
+<div class="card" id="revBars"></div>
+
+<div class="sh">Seasonal Cash Flow Map</div>
+<div class="card">
+  <div class="row"><div class="rval" style="width:80px;flex-shrink:0;color:var(--green)">March–April</div><div class="rdesc">Early-season firefly emergence (species-dependent). Soft-launch private events + photography clients. Spring break school groups. Cash flow: ramping. Use SBA 7(a) working capital or revenue-based advance to cover setup costs.</div></div>
+  <div class="row"><div class="rval" style="width:80px;flex-shrink:0;color:var(--amber)">May–July</div><div class="rdesc">Peak season. Peak revenue. All 6 revenue streams active simultaneously. Ticket waitlists. Corporate retreats. Weddings. Maximum capacity utilization. Collect testimonials, photos, and visitor data — this is your grant evidence base.</div></div>
+  <div class="row"><div class="rval" style="width:80px;flex-shrink:0;color:var(--teal)">August</div><div class="rdesc">Late season. Volume drops but corporate + education groups continue. Begin fall booking sales for next season. Frass fertilizer processing and packaging from dead-season collection.</div></div>
+  <div class="row"><div class="rval" style="width:80px;flex-shrink:0;color:var(--text2)">Sept–Nov</div><div class="rdesc">Off-season revenue: frass fertilizer sales to organic farms and garden centers. Bioluminescent bay kayak tours (dinoflagellates in Indian River Lagoon — 30 min north). Dark sky stargazing nights. EL art events. Corporate planning for next year's ESG calendar.</div></div>
+  <div class="row"><div class="rval" style="width:80px;flex-shrink:0;color:var(--text2)">Dec–Feb</div><div class="rdesc">Grant writing season. NFWF Five Star application (Jan deadline). USDA SBIR prep. FedEx Grant Contest (Feb). E-commerce EL merchandise holiday push. Next season pre-sale opens with waitlist incentive pricing.</div></div>
+</div>
+
+<div class="sh">Pricing Architecture</div>
+<div class="card">
+  <div class="row"><div class="rval" style="flex:1">General public guided tour</div><div class="rdesc" style="flex:2">Timed-entry ticketing, 20–50 guests per session. Scarcity-driven pricing. Never discount — waitlists build value.</div><div style="text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;color:var(--amber);font-size:13px">$55–$120/person</div></div>
+  <div class="row"><div class="rval" style="flex:1">Mangrove firefly kayak tour</div><div class="rdesc" style="flex:2">Silent paddles, no motors, no lights. World-class product. Premium tier with 8–12 person maximum.</div><div style="text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;color:var(--amber);font-size:13px">$150–$250/person</div></div>
+  <div class="row"><div class="rval" style="flex:1">Private evening buyout</div><div class="rdesc" style="flex:2">Proposals, weddings, milestone celebrations. Flat-fee site exclusivity 3-hour window.</div><div style="text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;color:var(--amber);font-size:13px">$4K–$10K</div></div>
+  <div class="row"><div class="rval" style="flex:1">Corporate ESG team event</div><div class="rdesc" style="flex:2">Half-day habitat restoration + evening firefly experience. Includes ESG outcome report. Randall's warm network.</div><div style="text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;color:var(--amber);font-size:13px">$5K–$20K</div></div>
+  <div class="row"><div class="rval" style="flex:1">School STEM program</div><div class="rdesc" style="flex:2">Pre-visit packet + guided onsite + post-visit. Florida TEKS-aligned. District contract billing available.</div><div style="text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;color:var(--amber);font-size:13px">$20–$35/student</div></div>
+  <div class="row"><div class="rval" style="flex:1">Hotel concierge package (B2B)</div><div class="rdesc" style="flex:2">Wholesale rate to The Breakers, Four Seasons, Eau Palm Beach. They sell at 30% markup through concierge.</div><div style="text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;color:var(--amber);font-size:13px">$100–$200/person</div></div>
+  <div class="row"><div class="rval" style="flex:1">Film / documentary shoot</div><div class="rdesc" style="flex:2">Exclusive site access. BBC Natural History, NatGeo, Miami ad agencies. Day-rate licensing.</div><div style="text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;color:var(--amber);font-size:13px">$3K–$20K/day</div></div>
+  <div class="row"><div class="rval" style="flex:1">EL art product line (Randall-unique)</div><div class="rdesc" style="flex:2">Electroluminescent firefly merch, glowing art prints, event decor kits. Online + on-site retail. No competitor produces this.</div><div style="text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;color:var(--amber);font-size:13px">$25–$200/item</div></div>
+  <div class="row"><div class="rval" style="flex:1">Insect frass fertilizer (off-season)</div><div class="rdesc" style="flex:2">Premium branded "Carpe Noctem Habitat Compost." 5lb / 25lb bags. Organic farms + garden centers + e-commerce.</div><div style="text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;color:var(--amber);font-size:13px">$12–$25/lb</div></div>
+  <div class="row"><div class="rval" style="flex:1">Research site access (UF / FAU)</div><div class="rdesc" style="flex:2">Annual fee for academic access to documented population. Grants co-applicant status in return.</div><div style="text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;color:var(--amber);font-size:13px">$500–$3K/season</div></div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════ SUPPLY CHAIN ═══════════════════════════════ -->
+<div id="tab-supply" class="panel">
+
+<div class="tip tip-green"><strong>Critical clarification:</strong> Florida's 56 firefly species are ALL native — they are not invasive. The risk runs precisely the other direction: importing non-Florida fireflies from other states or countries into FL creates ecological disruption. Rule: Texas-origin, Asian, or European fireflies must NEVER be introduced to a Florida site. Florida-native species only, always.</div>
+
+<div class="sh">Supply Chain Reality</div>
+<div class="card">
+  <p class="rdesc" style="padding:8px 0">Unlike virtually every other business, Carpe Noctem's "inventory" is self-manufacturing living organisms on your own land. Supply chain resilience is not about logistics — it is about land stewardship, habitat hydrology, and light pollution control. Healthy habitat = full supply. Degraded habitat = empty shelves. This makes the supply chain simultaneously simpler and more existential than conventional businesses.</p>
+</div>
+
+<div class="sh">Risks — Ranked by Severity</div>
+<div class="card">
+  <div class="chain-step">
+    <div class="step-icon si-r">1</div>
+    <div><div class="fund-name">Hurricanes — Site Destruction (Florida-Unique, Critical)</div><div class="fund-desc" style="margin-top:4px">A Category 3+ storm can destroy habitat, infrastructure, and an entire season in hours. Mitigation stack: (1) Multi-site portfolio across FL — if one site is hit, reroute to backup. (2) Storm-resilient native plants: bald cypress, cabbage palm, saw palmetto survive major storms where exotic landscaping fails. (3) Elevated boardwalk infrastructure rated for 140mph wind loads. (4) Site insurance specifically covering eco-tourism loss and natural disaster downtime. (5) Florida Emergency Bridge Loan queued — apply within 72 hours of any governor disaster declaration. (6) Document pre-storm population data for insurance claims.</div></div>
+  </div>
+  <div class="chain-step">
+    <div class="step-icon si-r">2</div>
+    <div><div class="fund-name">Light Pollution Creep — Palm Beach Development Pressure</div><div class="fund-desc" style="margin-top:4px">Florida is the 3rd fastest-growing state. Jupiter/Palm Beach development is aggressive. A single new subdivision between your site and true darkness can eliminate the experience. This is an existential risk. Mitigation: (1) International Dark Sky Place designation from IDA (darksky.org) — creates legal and municipal protection. Randall's energy expertise makes the required technical light audit achievable in-house. (2) Conservation easement on buffer land strips. (3) Locate site with natural barriers (water, NWR boundary, state park). (4) Lobby Palm Beach and Martin County for dark-sky ordinances — Randall's local business network gives him a credible voice at county commission meetings.</div></div>
+  </div>
+  <div class="chain-step">
+    <div class="step-icon si-a">3</div>
+    <div><div class="fund-name">Sea Level Rise + Saltwater Intrusion — Larval Habitat Loss</div><div class="fund-desc" style="margin-top:4px">Florida's coastal freshwater wetlands face saltwater intrusion driven by SLR and storm surge. Firefly larvae need freshwater moist soil. Mitigation: (1) Site selection above NOAA's 2050 SLR projection line. (2) Freshwater retention pond and subsurface irrigation system designed by Randall using his infrastructure expertise. (3) Partner with UF IFAS for long-term hydrological monitoring — this data qualifies for NOAA climate adaptation grants and makes Carpe Noctem a scientific data provider rather than just a tourist site.</div></div>
+  </div>
+  <div class="chain-step">
+    <div class="step-icon si-a">4</div>
+    <div><div class="fund-name">Pesticide Drift — Palm Beach Agricultural Neighbors</div><div class="fund-desc" style="margin-top:4px">Palm Beach and Martin counties have active sugar cane, citrus, and vegetable operations. Broad-spectrum insecticides and herbicides kill firefly larvae and their prey (earthworms, slugs, snails). Mitigation: (1) Minimum 500-meter pesticide-free buffer. (2) Conservation easement on buffer strips. (3) Site adjacent to NWR or state park creates natural buffer. (4) Negotiate pesticide-free agreements with neighboring landowners in exchange for land improvement investments.</div></div>
+  </div>
+  <div class="chain-step">
+    <div class="step-icon si-a">5</div>
+    <div><div class="fund-name">Over-Tourism Crushing Larvae and Flightless Females</div><div class="fund-desc" style="margin-top:4px">Visitor foot traffic on flightless adult females and ground-level larvae is documented at global firefly tourism sites. Mitigation: (1) Boardwalks only — no off-trail movement ever. (2) Capacity limits (model: Smoky Mountains 300/night maximum). (3) Timed-entry ticketing. (4) Trained guides who actively enforce etiquette. (5) Xerces Society certification — their site guidelines become your operational manual and liability shield simultaneously.</div></div>
+  </div>
+  <div class="chain-step">
+    <div class="step-icon si-g">✓</div>
+    <div><div class="fund-name">UF IFAS + FAU — Larval Banking as Supply Chain Insurance</div><div class="fund-desc" style="margin-top:4px">Japan and Taiwan have proven: habitat restoration + captive-bred larvae release = self-sustaining wild populations. FAU's biology department is 20 minutes from Jupiter. A formal larval banking program with UF/FAU means if a catastrophic season wipes out the local population (hurricane, drought, pesticide event), you have a nursery stock to reintroduce. This is supply chain backup that no other nature business in America has systematically built. It also generates academic publications — currency for every grant you apply for.</div></div>
+  </div>
+  <div class="chain-step">
+    <div class="step-icon si-g">✓</div>
+    <div><div class="fund-name">Randall's Energy Background — Off-Grid Dark Sky Infrastructure</div><div class="fund-desc" style="margin-top:4px">Randall can design the site electrical infrastructure himself: motion-sensor low-lumen amber lighting for safety paths, solar-powered facilities with zero nighttime light leakage, off-grid power storage, and smart controls. This eliminates the primary light pollution threat from the site itself, reduces operating costs, qualifies for solar energy grants, and is a direct competitive advantage no other eco-tourism operator can replicate without expensive consultants.</div></div>
+  </div>
+  <div class="chain-step">
+    <div class="step-icon si-t">↻</div>
+    <div><div class="fund-name">Contingency Programming — Bad Firefly Year Protocol</div><div class="fund-desc" style="margin-top:4px"><strong>Bioluminescent Bay Kayak:</strong> Indian River Lagoon (30 min north) glows with dinoflagellates — same "seize the night" brand, different organism. <strong>EL Art + Science Night:</strong> Randall's electroluminescent design background becomes a programming product. <strong>Dark Sky Stargazing:</strong> Same infrastructure, zero marginal cost, same audience. <strong>Bat Ecology Night:</strong> Randall's BatCave history. Cross-sell both wildlife communities. <strong>Conservation Volunteer Weekend:</strong> Visitors restore habitat — content creates itself for social media and grant reporting.</div></div>
+  </div>
+</div>
+
+<div class="sh">Fertilizer — Circular Economy Supply Chain</div>
+<div class="card">
+  <div class="row"><div class="rval" style="flex:1">The circular loop</div><div class="rdesc" style="flex:2">Tour revenue → habitat maintenance → healthy insect population → natural die-off + frass collection → processed fertilizer → sold to farms → profits fund more habitat → more fireflies → more tours. This is structurally true, not greenwashing. It answers every grant reviewer's question: "what happens when the grant runs out?"</div></div>
+  <div class="row"><div class="rval" style="flex:1">Volume challenge</div><div class="rdesc" style="flex:2">Fireflies alone won't produce commercial fertilizer volume. Solution: partner with a Black Soldier Fly (BSFL) or mealworm operation for bulk volume. Carpe Noctem provides the premium brand narrative; the BSFL partner provides the kilograms. Brand as "Carpe Noctem Habitat Compost — powered by Florida's firefly sanctuary."</div></div>
+  <div class="row"><div class="rval" style="flex:1">Safety protocol</div><div class="rdesc" style="flex:2">Insect frass requires heat treatment (70°C/60 min) to meet USDA NOP pathogen standards before sale. This is standard and achievable with basic commercial composting equipment. Register with Florida Dept of Agriculture as a fertilizer manufacturer before selling commercially.</div></div>
+  <div class="row"><div class="rval" style="flex:1">Target buyers</div><div class="rdesc" style="flex:2">Organic vegetable farms (Jupiter Farms area), garden centers (Imahara's, Native Choice Nursery), farmers markets (Jupiter, Delray Beach), hotel garden programs (The Breakers has on-site gardens), and e-commerce through Etsy/Amazon for the "conservation compost" premium segment.</div></div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════ GROWTH ═══════════════════════════════ -->
+<div id="tab-growth" class="panel">
+
+<div class="sh">Phase 1 — Establish (Months 1–12)</div>
+<div class="card">
+  <div class="growth-card">
+    <div class="growth-title">🌱 Secure Site + Xerces Certification</div>
+    <div class="growth-desc">Lock in Jonathan Dickinson adjacent land or Loxahatchee-area site. Apply for Xerces sustainable firefly tourism certification immediately — it unlocks grant eligibility, co-marketing, and the scientific credibility that makes corporate and hotel clients comfortable signing multi-year agreements.</div>
+    <div class="growth-tags"><span class="badge bg">Month 1–3</span><span class="badge bt">Foundation</span></div>
+  </div>
+  <div class="growth-card">
+    <div class="growth-title">⚡ Activate Randall's Energy Network for Corporate Clients</div>
+    <div class="growth-desc">Before season opens, Randall calls 10–15 contacts at NextEra, FPL, Duke Energy FL, and Consolidated Edison Florida to pre-sell corporate retreat packages. Goal: 3–5 corporate bookings pre-sold before opening day. This creates immediate cash flow and press-worthy brand story ("Energy execs flock to firefly sanctuary built by one of their own").</div>
+    <div class="growth-tags"><span class="badge bg">Month 2–4</span><span class="badge bam">Warm network</span></div>
+  </div>
+  <div class="growth-card">
+    <div class="growth-title">🏨 Hotel Concierge Partnership Program</div>
+    <div class="growth-desc">Sign agreements with 3–5 Palm Beach luxury properties (The Breakers, Four Seasons, Eau Palm Beach, Tideline Ocean Resort) as preferred evening experience providers. They pre-sell to booked guests; you receive wholesale rate. This distributes your marketing to their audience at zero acquisition cost. The Breakers alone sends 300,000+ guests through their concierge desk annually.</div>
+    <div class="growth-tags"><span class="badge bg">Month 3–6</span><span class="badge bb">B2B channel</span></div>
+  </div>
+  <div class="growth-card">
+    <div class="growth-title">🎓 Palm Beach County School District Partnership</div>
+    <div class="growth-desc">Contact the PBCSD Science Curriculum Director and pitch a turnkey STEM field trip program: pre-visit digital packet, onsite guided experience mapped to Florida TEKS science standards, and post-visit activity. District contract billing means recurring revenue with no per-sale marketing effort. Target: 10 schools in Year 1, 40+ by Year 3.</div>
+    <div class="growth-tags"><span class="badge bg">Month 4–8</span><span class="badge bb">Education channel</span></div>
+  </div>
+</div>
+
+<div class="sh">Phase 2 — Scale (Years 2–3)</div>
+<div class="card">
+  <div class="growth-card">
+    <div class="growth-title">🛶 Mangrove Firefly Kayak Tour Launch</div>
+    <div class="growth-desc">The premium flagship product that no competitor in the US can replicate. Silent-paddle mangrove river tour at dusk — fireflies in aquatic mangrove habitat. Limit to 8–12 people maximum. Price at $200–$250/person. This product generates international press on its own (NatGeo, BBC, Condé Nast Traveler). It requires site selection on a mangrove river — Loxahatchee River near Jonathan Dickinson is the natural candidate. Launch Year 2 once the land-based program is established.</div>
+    <div class="growth-tags"><span class="badge ba">Year 2</span><span class="badge bam">World-class product</span></div>
+  </div>
+  <div class="growth-card">
+    <div class="growth-title">🎨 EL Art Product Line — E-Commerce Launch</div>
+    <div class="growth-desc">Randall's electroluminescent design background is a product line that generates revenue 365 days/year regardless of season. Year 2 launch: Carpe Noctem EL firefly print collection, glowing apparel, bioluminescent event decor kits. Sold via Shopify, Amazon Handmade, Etsy, and at the eco-site gift shop. This is the only product line in the firefly experience industry globally. No competition.</div>
+    <div class="growth-tags"><span class="badge ba">Year 2</span><span class="badge bb">Randall-unique</span></div>
+  </div>
+  <div class="growth-card">
+    <div class="growth-title">🌎 Nonprofit Arm Formation — "Carpe Noctem Conservation Foundation"</div>
+    <div class="growth-desc">Form a companion 501(c)(3) to unlock the $300K+ tier of grants (EPA WPDG, NFWF Five Star, FDACS) that require nonprofit applicants. The LLC generates all revenue and maintains operational control. The nonprofit holds conservation grants, manages habitat restoration, and administers the school education program. Standard structure used by the most successful eco-tourism companies globally. IRS 501(c)(3) approval takes 3–6 months — begin the process in Year 1.</div>
+    <div class="growth-tags"><span class="badge ba">Year 2</span><span class="badge bg">Unlock major grants</span></div>
+  </div>
+  <div class="growth-card">
+    <div class="growth-title">🌿 Organic Fertilizer Retail Launch</div>
+    <div class="growth-desc">Package and register "Carpe Noctem Habitat Compost" with FDACS as a commercial fertilizer. Launch in 10 local garden centers and farmers markets in Year 2. The brand story (firefly sanctuary compost) supports $18–$30 retail pricing vs $4–$8 for commodity fertilizer. Partner with a BSFL operation in central Florida for volume. Year 3: e-commerce subscription boxes for organic home gardeners.</div>
+    <div class="growth-tags"><span class="badge ba">Year 2–3</span><span class="badge bt">Off-season revenue</span></div>
+  </div>
+</div>
+
+<div class="sh">Phase 3 — Expand (Years 3–5)</div>
+<div class="card">
+  <div class="growth-card">
+    <div class="growth-title">🗺️ Florida Firefly Trail — Multi-Site Circuit</div>
+    <div class="growth-desc">Operate or license 3–5 Carpe Noctem sites across Florida (Jonathan Dickinson area + Corkscrew Swamp + central FL + panhandle). Market as "The Florida Firefly Trail" — a tourism circuit analogous to the wine trail model. Each site is differentiated by species, habitat type, and experience format. Multi-site redundancy also eliminates single-site hurricane risk. By Year 5, Carpe Noctem becomes a recognized Florida tourism brand rather than a single location.</div>
+    <div class="growth-tags"><span class="badge bx">Year 3–5</span><span class="badge bam">Brand play</span></div>
+  </div>
+  <div class="growth-card">
+    <div class="growth-title">🤠 Texas Hill Country Expansion</div>
+    <div class="growth-desc">Texas has zero managed firefly experiences and a willing, wealthy tourism base. An Austin/Hill Country Carpe Noctem location — potentially a licensing or franchise model rather than direct operation — extends the brand nationally. Texas grant landscape (TPWD, TSBCI, Texas A&M New Ventures) is independently accessible. Randall's LLC could license the Carpe Noctem brand and operational playbook to a Texas co-founder, generating royalty revenue without operational complexity.</div>
+    <div class="growth-tags"><span class="badge bx">Year 4–5</span><span class="badge bt">Franchise model</span></div>
+  </div>
+  <div class="growth-card">
+    <div class="growth-title">🔬 Luciferase Research Licensing Program</div>
+    <div class="growth-desc">Firefly luciferase drives $500M+ in annual biotech research (medical diagnostics, forensics, pharmaceutical testing). A managed site with documented, known-species populations has academic and commercial licensing value. By Year 3–4, partner with a biotech company or university to establish a licensed collection protocol. Royalty revenue from luciferase research access is entirely passive once the agreement is in place.</div>
+    <div class="growth-tags"><span class="badge bx">Year 4–5</span><span class="badge bb">Biotech</span></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════ MESSAGING ═══════════════════════════════ -->
+<div id="tab-messaging" class="panel">
+
+<div class="sh">Primary Brand Narratives</div>
+
+<div class="msg-card">
+  <div class="msg-headline">"Carpe Noctem. Seize the Night. Before it's gone."</div>
+  <div class="msg-sub">The name does all the work. "Before it's gone" adds scientific urgency — 1 in 3 North American firefly species may be at risk of extinction. This is a complete campaign tagline. Works on billboards, social, grant applications, and investor decks simultaneously. No copywriter needed. Randall built the brand before the business — a rare gift.</div>
+  <div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap"><span class="badge bg">All audiences</span><span class="badge bx">Grant opener</span><span class="badge bb">Press hook</span><span class="badge bt">Investor deck</span></div>
+</div>
+
+<div class="msg-card">
+  <div class="msg-headline">"Florida has 56 species of fireflies. Most Floridians have never seen one."</div>
+  <div class="msg-sub">Surprising, true, local, emotionally resonant. This is the perfect opening line for every pitch, every press release, every grant application, and every social post. The gap between "56 species exist" and "most residents have never seen one" creates instant urgency for the business without a single word of marketing language.</div>
+  <div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap"><span class="badge bg">Consumer</span><span class="badge bx">Press</span><span class="badge bb">Schools</span></div>
+</div>
+
+<div class="msg-card">
+  <div class="msg-headline">"The only light we don't fight." — Randall's personal story</div>
+  <div class="msg-sub">A former energy sector executive — a man who spent 30 years in an industry that produces the light pollution killing fireflies — has built Florida's first dark sky firefly sanctuary. The personal irony is the story. This angle generates earned media that money cannot buy. Pitch to Bloomberg Green, Fast Company, Florida Trend, and every environmental podcast. This is a Forbes 50 Over 50 profile. This is a TED talk. This is the founding myth of the company.</div>
+  <div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap"><span class="badge bb">Media / press</span><span class="badge bx">Investor narrative</span><span class="badge bam">Founding story</span></div>
+</div>
+
+<div class="msg-card">
+  <div class="msg-headline">"Your ESG report should glow in the dark." — Corporate buyers</div>
+  <div class="msg-sub">Irreverent, memorable, and technically accurate — fireflies literally glow. Corporate team builds at Carpe Noctem generate measurable conservation outcomes (hectares restored, species counted, larvae released) that go directly into the company's ESG/CSR annual report. Randall sells this to contacts he's known for decades. It's not a cold pitch. It's a conversation between peers.</div>
+  <div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap"><span class="badge bb">Corporate ESG</span><span class="badge bx">Energy sector</span></div>
+</div>
+
+<div class="msg-card">
+  <div class="msg-headline">"The night doesn't need a screen." — Digital detox luxury positioning</div>
+  <div class="msg-sub">Radical analog luxury for the attention economy. Palm Beach's ultra-high-net-worth clientele pays premium for genuine, unplugged experience. The no-phones policy becomes the product, not a restriction. Pairs perfectly with luxury hotel concierge language and premium wellness retreat positioning. This is the angle that gets Carpe Noctem into Condé Nast Traveler and Town & Country.</div>
+  <div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap"><span class="badge bg">Palm Beach luxury</span><span class="badge bb">Hotel partners</span><span class="badge bt">Wellness</span></div>
+</div>
+
+<div class="msg-card">
+  <div class="msg-headline">"Your visit feeds the land. Literally." — The circular economy story</div>
+  <div class="msg-sub">Tour revenue → habitat maintenance → healthy insect population → natural die-off and frass → processed fertilizer → sold to organic farms → profits fund more habitat → more fireflies. Zero greenwashing because it is structurally true. This answers every grant reviewer's "what happens when the money runs out?" question. It's also the fertilizer brand story and the ESG corporate pitch — all in one sentence.</div>
+  <div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap"><span class="badge bx">Grant applications</span><span class="badge bb">Fertilizer brand</span><span class="badge bg">Investors</span></div>
+</div>
+
+<div class="sh">Novel Angles — Carpe Noctem Specific</div>
+<div class="card">
+  <div class="row"><div class="rval" style="flex:1">Florida's First Dark Sky Sanctuary</div><div class="rdesc" style="flex:2">Apply for IDA International Dark Sky Place designation. Randall's energy expertise makes the technical audit in-house. IDA designation = national press coverage, legal protection, and grant eligibility no marketing budget replicates.</div></div>
+  <div class="row"><div class="rval" style="flex:1">Mangrove firefly tour = America's answer to Southeast Asia</div><div class="rdesc" style="flex:2">Malaysia, Thailand, and the Philippines built tourism industries on mangrove firefly river tours. No US equivalent exists. This single product positions Carpe Noctem in international travel media unavailable to any competitor.</div></div>
+  <div class="row"><div class="rval" style="flex:1">EL art × bioluminescence = Randall's signature experience</div><div class="rdesc" style="flex:2">Electroluminescent art installations teaching bioluminescence chemistry. Part science museum, part gallery, part nature experience. Entirely original. The only firefly operator in the world who can produce this product.</div></div>
+  <div class="row"><div class="rval" style="flex:1">Carbon-negative entertainment</div><div class="rdesc" style="flex:2">No electricity consumed during the experience. No emissions. Native plant biomass sequesters carbon. Calculate and market Carpe Noctem's carbon sequestration per visitor. "The most sustainable entertainment experience in America" is a defensible claim.</div></div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════ ACTION PLAN ═══════════════════════════════ -->
+<div id="tab-action" class="panel">
+
+<div class="sh">Immediate Actions — Ranked by Urgency</div>
+<div class="card" id="checklistCard">
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Email EPA Region 4: <strong><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="94f9fbf8f8edbaf9f5e6e0fdfad4f1e4f5baf3fbe2">[email&#160;protected]</a></strong> — pre-application consult for Wetland Program Development Grant <span class="badge br up">Apr 24 DEADLINE</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Register at <strong>SAM.gov</strong> — get Unique Entity Identifier (required for ALL federal grants, takes 10 business days) <span class="badge br up">Do today</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Register at <strong>Grants.gov</strong> (federal submission portal) <span class="badge br up">This week</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Apply to <strong>VISIT FLORIDA Small Business Tourism Grant</strong> — <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="4e293c2f203a3d0e18071d071a0802011c070a0f60213c29">[email&#160;protected]</a> — easiest and fastest grant available <span class="badge ba up">This week</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Contact <strong>Palm Beach SBDC (FAU)</strong> — free consulting + grant writing help: 561-297-1140 / sbdc.fau.edu <span class="badge ba up">This week</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Email <strong>Xerces Society</strong>: <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="670e090108271f021504021449081500">[email&#160;protected]</a> — sustainable firefly tourism site certification + partnership <span class="badge ba up">This week</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Call <strong>Randall's energy network contacts</strong> (NextEra / FPL / Duke FL) — propose conservation partnership + corporate event pilot booking <span class="badge ba up">30 days</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Contact <strong>UF IFAS Extension</strong> — propose firefly research partnership + larval banking program (blogs.ifas.ufl.edu) <span class="badge ba up">30 days</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Call <strong>Live Oak Bank</strong> eco-tourism SBA desk: 910-790-5867 — SBA 7(a) pre-qualification discussion <span class="badge ba up">30 days</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Drive and assess: <strong>Jonathan Dickinson State Park</strong> adjacent private land + Loxahatchee NWR area for site selection <span class="badge ba up">30 days</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Contact <strong>Palm Beach County TDC Director</strong> — propose Carpe Noctem Firefly Festival for HOT tourism event grant <span class="badge bx up">60 days</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Apply for <strong>International Dark Sky Place designation</strong> (darksky.org) — Randall's energy expertise makes technical light audit achievable in-house <span class="badge bx up">60 days</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Contact <strong>The Breakers, Four Seasons PB, Eau Palm Beach</strong> concierge directors — propose Carpe Noctem as preferred evening experience <span class="badge bx up">60 days</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Begin <strong>501(c)(3) formation</strong> — "Carpe Noctem Conservation Foundation" OR identify fiscal sponsor nonprofit (3–6 month approval process) <span class="badge bx up">60 days</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Pitch story to <strong>Bloomberg Green, Florida Trend, Fast Company</strong> — "energy exec builds Florida's first dark sky firefly sanctuary" <span class="badge bx up">60 days</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Prep <strong>USDA NIFA SBIR Phase I</strong> application with UF IFAS as co-applicant — solicitation opens ~July 2026 <span class="badge bx up">By July</span></div></div>
+  <div class="checklist-item" onclick="tc(this)"><div class="checkbox"></div><div class="ci-text">Submit <strong>NFWF Five Star</strong> application — begin building partnership list now for January 2027 cycle <span class="badge bx up">Fall 2026</span></div></div>
+</div>
+
+<div class="sh">12-Month Timeline</div>
+<div class="card">
+  <div class="tl-item"><div class="tl-left"><div class="tl-dot-outer"></div><div class="tl-line"></div></div><div class="tl-content"><div class="tl-month">Now — April 2026</div><div class="tl-text">EPA Region 4 WPDG application (Apr 24). SAM.gov + Grants.gov registration. VISIT FL grant. Palm Beach SBDC enrollment. Xerces Society contact. Activate energy network for corporate pre-sales.</div></div></div>
+  <div class="tl-item"><div class="tl-left"><div class="tl-dot-outer"></div><div class="tl-line"></div></div><div class="tl-content"><div class="tl-month">May — June 2026</div><div class="tl-text">Site selection finalized. Hotel concierge agreements signed (3–5 properties). School district program pitch. SBA 7(a) pre-qualification with Live Oak Bank. IDA Dark Sky application. Soft-open early-season tours.</div></div></div>
+  <div class="tl-item"><div class="tl-left"><div class="tl-dot-outer"></div><div class="tl-line"></div></div><div class="tl-content"><div class="tl-month">June — August 2026 (Peak Season)</div><div class="tl-text">Full public tours live. Corporate events. Weddings. Photography clients. Film inquiries. Document EVERYTHING — visitor counts, species observations, revenue, testimonials. This data funds the next two years of grants.</div></div></div>
+  <div class="tl-item"><div class="tl-left"><div class="tl-dot-outer"></div><div class="tl-line"></div></div><div class="tl-content"><div class="tl-month">July 2026</div><div class="tl-text">USDA NIFA SBIR Phase I solicitation opens. Submit with UF IFAS or FAU as co-applicant. Frass fertilizer pilot batch processing. FDACS fertilizer registration filing.</div></div></div>
+  <div class="tl-item"><div class="tl-left"><div class="tl-dot-outer"></div><div class="tl-line"></div></div><div class="tl-content"><div class="tl-month">September — November 2026</div><div class="tl-text">Post-season reporting. Off-season programming: Indian River Lagoon bioluminescent kayak, dark sky nights, EL art events. Frass fertilizer retail launch (10 garden centers). Season 2 pre-sale opens. 501(c)(3) filing complete.</div></div></div>
+  <div class="tl-item"><div class="tl-left"><div class="tl-dot-outer"></div><div class="tl-line"></div></div><div class="tl-content"><div class="tl-month">November 2026 — January 2027</div><div class="tl-text">NFWF Five Star application (Jan deadline). FedEx Grant Contest opens February. Season 1 data → press pitches → Bloomberg Green, Florida Trend. Mangrove kayak tour design + permitting begins.</div></div></div>
+  <div class="tl-item"><div class="tl-left"><div class="tl-dot-outer"></div><div class="tl-left"></div></div><div class="tl-content"><div class="tl-month">Year 2 (2027)</div><div class="tl-text">Mangrove firefly kayak tour launches. EL art product line e-commerce live. Nonprofit arm fully operational holding conservation grants. Second site assessment. Texas expansion scoping begins.</div></div></div>
+</div>
+
+<div class="sh">Key Contacts Reference</div>
+<div class="contact-grid">
+  <div class="contact-card"><div class="contact-org">EPA Region 4 — WPDG</div><div class="contact-name">Molly Martin</div><div class="contact-detail"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="7e131f0c0a17105013111212073e1b0e1f50191108">[email&#160;protected]</a><br><strong style="color:#f87171">DEADLINE: April 24, 2026</strong></div></div>
+  <div class="contact-card"><div class="contact-org">VISIT FLORIDA Grants</div><div class="contact-name"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="026570636c767142544b514b56444e4d504b46432c6d7065">[email&#160;protected]</a></div><div class="contact-detail">visitflorida.org/grants<br>Fastest FL grant — apply now</div></div>
+  <div class="contact-card"><div class="contact-org">NFWF Five Star</div><div class="contact-name">Rachel Dawson</div><div class="contact-detail"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="89dbe8eae1ece5a7cde8fefae6e7c9e7effeefa7e6fbee">[email&#160;protected]</a><br>202-857-0166 | Jan cycle</div></div>
+  <div class="contact-card"><div class="contact-org">Xerces Society</div><div class="contact-name">Firefly Program</div><div class="contact-detail"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="3851565e5778405d4a5b5d4b16574a5f">[email&#160;protected]</a><br>xerces.org/fireflies</div></div>
+  <div class="contact-card"><div class="contact-org">Palm Beach SBDC (FAU)</div><div class="contact-name">Free consulting + grants</div><div class="contact-detail">561-297-1140<br>sbdc.fau.edu</div></div>
+  <div class="contact-card"><div class="contact-org">Live Oak Bank (SBA Eco)</div><div class="contact-name">Eco-Tourism Lending Desk</div><div class="contact-detail">910-790-5867<br>liveoakbank.com</div></div>
+  <div class="contact-card"><div class="contact-org">UF IFAS Firefly Research</div><div class="contact-name">Extension Program</div><div class="contact-detail">blogs.ifas.ufl.edu/polkco<br>Primary FL research partner</div></div>
+  <div class="contact-card"><div class="contact-org">Dark Sky Association</div><div class="contact-name">IDA Place Designation</div><div class="contact-detail">darksky.org<br>Randall can audit in-house</div></div>
+  <div class="contact-card"><div class="contact-org">FloridaCommerce</div><div class="contact-name">Job Growth Grant + VC</div><div class="contact-detail">floridajobs.org<br>Up to $500K workforce/infra</div></div>
+  <div class="contact-card"><div class="contact-org">FDACS Grants</div><div class="contact-name">Conservation & Wildlife</div><div class="contact-detail">fdacs.gov/grants<br>Native habitat + eco-education</div></div>
+</div>
+
+</div>
+
+</div><!-- end .app -->
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ─── Expert data ───────────────────────────────────────────────────────────
+const domains = [
+  {name:"Entomology & Conservation",score:80,experts:[
+    {name:"Lampyridae Specialist",dot:"g",take:"Florida's 56 species include rare mangrove aquatic-larval types found almost nowhere else in the US. Carpe Noctem would be the only private managed site studying these in the field. Scientifically significant."},
+    {name:"IUCN Firefly Group",dot:"g",take:"Jupiter's position near Loxahatchee NWR and Jonathan Dickinson creates ideal habitat access. Positioning adjacent to protected land is the smartest site selection strategy in the country."},
+    {name:"Xerces Society Advisor",dot:"g",take:"Sustainable firefly tourism certification would make Carpe Noctem a national reference site. We'd co-market, co-publish, and support grant applications. This relationship should be established before season opens."},
+    {name:"UF IFAS Extension",dot:"g",take:"FAU is 20 minutes from Jupiter. A formal research partnership gives Randall larval banking, species ID expertise, citizen science credibility, and co-applicant access to USDA SBIR and NSF grants simultaneously."},
+    {name:"Population Ecologist",dot:"a",take:"Larval habitat assessment before any site investment is critical. Florida's soil moisture variability and hurricane history mean not all apparently suitable land is reliably productive across years."},
+  ]},
+  {name:"Eco-Tourism & Hospitality",score:88,experts:[
+    {name:"Nature Tourism Expert",dot:"g",take:"Over 1 million tourists travel globally each year for fireflies. The US market is served by exactly 2 managed sites — both state parks. Florida has 56 species and zero private operators. This market gap is extraordinary."},
+    {name:"Luxury Experience Designer",dot:"g",take:"Jupiter/Palm Beach is one of the wealthiest tourism corridors in the world. A firefly experience 15 minutes from The Breakers priced at $150–$250/person is not just viable — it's underpriced for this market."},
+    {name:"Hotel Partnership Strategist",dot:"g",take:"The Breakers concierge alone moves thousands of guest experiences annually. Getting on their preferred vendor list is a distribution channel worth more than most marketing budgets. This should be Randall's first B2B call."},
+    {name:"Night Tourism Researcher",dot:"g",take:"The 'dark experience' travel niche is the fastest-growing segment in eco-tourism globally. Bioluminescence, dark skies, and nocturnal wildlife are the top three drivers. Carpe Noctem hits all three simultaneously."},
+    {name:"Tour Operator",dot:"a",take:"Guide training, ADA access, and capacity management need to be built into the site design before first guests arrive — not retrofitted after problems emerge. The Smoky Mountains model is the right operational blueprint."},
+  ]},
+  {name:"Finance & Capital",score:68,experts:[
+    {name:"Impact Investor",dot:"g",take:"ESG/conservation + circular economy + premium experience + founder with 30-year energy network. This is a strong impact investment profile. Seed round of $150K–$300K is realistic after 1 season of data."},
+    {name:"SBA Lending Specialist",dot:"g",take:"Randall's 30-year entrepreneurial history is an exceptionally strong 7(a) applicant profile. Live Oak Bank's eco-tourism desk is designed for exactly this business model. Pre-qualification call should happen this month."},
+    {name:"Grant Writer",dot:"g",take:"The conservation + tourism + education + circular agriculture combination hits 4 separate federal grant categories simultaneously. A skilled writer could stack $150K–$300K in non-dilutive funding in Year 1. The EPA deadline is 12 days away — that's the priority."},
+    {name:"Financial Analyst",dot:"a",take:"Seasonal cash flow is the primary financial risk. 8-month revenue windows require disciplined working capital management. Revenue-based financing advanced against spring bookings is the right bridge tool. Model conservatively."},
+    {name:"AgTech VC",dot:"a",take:"The fertilizer angle alone doesn't interest VCs at this scale. But the platform play — eco-experience brand with conservation credibility, research data, and EL product line — is genuinely interesting for a Series A in Year 3–4."},
+  ]},
+  {name:"Florida Market & Law",score:72,experts:[
+    {name:"Environmental Attorney",dot:"g",take:"No Florida ESA listing for common FL firefly species currently. But IDA Dark Sky designation and conservation easements create the strongest available legal protection against future development threats. Both should be pursued aggressively."},
+    {name:"Land Use Lawyer",dot:"a",take:"Site selection legal review is non-negotiable before any land purchase or lease. Florida wetland permitting (FDEP, SFWMD, Army Corps) has timeline implications — budget 6–12 months for complex site approvals."},
+    {name:"FL Tourism Regulatory",dot:"g",take:"Florida's tourism regulatory environment is among the most favorable in the US for eco-tourism operators. Visit Florida partnership makes you a state-endorsed tourism asset, which smooths county-level permit processes."},
+    {name:"Insurance Specialist",dot:"a",take:"Standard business liability is insufficient. Specifically need: eco-tourism liability (falling in dark environments), natural disaster eco-tourism loss coverage, and liability for wildlife encounters. These are specialty policies — engage a specialty broker early."},
+    {name:"FDACS Compliance",dot:"a",take:"Insect frass fertilizer requires FDACS registration before commercial sale in Florida. This is not expensive but takes time. Also: heat treatment protocol (70°C/60 min) must be documented before any sale to meet USDA NOP standards."},
+  ]},
+  {name:"Marketing & Brand",score:90,experts:[
+    {name:"Brand Strategist",dot:"g",take:"'Carpe Noctem — Seize the Night' is one of the best business names I've encountered in this space. It requires no explanation, carries emotional weight, and scales from a local experience to a national brand without modification."},
+    {name:"Social Media Expert",dot:"g",take:"Firefly video content is among the highest-performing nature content on Instagram and TikTok. One well-produced reel from a Florida mangrove firefly river can fill a calendar year of bookings. The content creates itself."},
+    {name:"PR Strategist",dot:"g",take:"The founder story — energy executive builds dark sky firefly sanctuary — is a national media story. Bloomberg Green, Fast Company, Condé Nast Traveler. This brand has earned media potential worth millions in equivalent advertising. Pitch immediately."},
+    {name:"Luxury Marketing",dot:"g",take:"'The night doesn't need a screen' is the exact language that resonates with Palm Beach UHNW clientele. Scarcity is paramount — never discount, create waitlists, and let the exclusivity premium build organically."},
+    {name:"Experience Economy Expert",dot:"a",take:"The EL art product line is an extraordinary differentiator but needs careful brand integration — it must feel like a natural extension of the firefly narrative, not a side product. Position it as 'firefly-inspired bioluminescent art' not 'glow-in-the-dark accessories.'"},
+  ]},
+  {name:"Agriculture & Soil Science",score:74,experts:[
+    {name:"Soil Scientist",dot:"g",take:"Insect frass is scientifically legitimate — carbon and nitrogen content are consistently 2× higher than conventional composts. The science fully supports the fertilizer claim. The chitin content also provides documented 38–45% reduction in leaf herbivory, a real value-add for organic farmers."},
+    {name:"Sustainable Ag Researcher",dot:"g",take:"The circular economy narrative is textbook: eco-tourism generates habitat health generates insect biomass generates premium fertilizer generates organic farm productivity generates consumer willingness to pay. This is a publishable case study."},
+    {name:"FDACS Extension Agent",dot:"a",take:"Volume from fireflies alone is insufficient for commercial operations. The BSFL partnership model is correct — brand the narrative (firefly sanctuary compost), source the volume from a Florida BSFL operation. Jupiter Farms area has active organic growers as ready buyers."},
+    {name:"Organic Certification Expert",dot:"a",take:"USDA NOP regulations for insect frass are still developing. You can sell it as a soil amendment, but cannot label it USDA Certified Organic yet. Watch for rule finalization, projected in 2026–2027. Getting ahead of the regulation is a market positioning opportunity."},
+    {name:"Circular Ag Professor",dot:"g",take:"This is one of the cleanest circular economy loops I've seen applied to an eco-tourism business. The story — visit funds habitat funds insects funds soil funds garden funds conservation — is textbook circular. Publishable in Sustainability journal with UF as co-author."},
+  ]},
+  {name:"Energy & Infrastructure",score:85,experts:[
+    {name:"Renewable Energy Engineer",dot:"g",take:"Randall's 30-year energy background is a genuine operational advantage. Off-grid solar + battery storage eliminates nighttime light pollution from site infrastructure entirely while reducing operating costs. He can design this in-house at a fraction of consultant cost."},
+    {name:"Dark Sky Technical Specialist",dot:"g",take:"IDA Place designation requires a documented light pollution assessment — technical, quantitative, and site-specific. Randall can produce this himself. Most applicants pay $5K–$15K for this service. For Carpe Noctem it's founder-competency. Apply immediately."},
+    {name:"Sustainable Infra Consultant",dot:"g",take:"Storm-rated boardwalk and viewing platform infrastructure is both a safety requirement and an insurance premium reduction. Designing to 140mph wind load standard from the start costs 15% more than standard build but eliminates most hurricane replacement costs."},
+    {name:"Smart Grid Specialist",dot:"g",take:"Motion-sensing low-lumen amber lighting paths that activate only when guests are present — then extinguish during active firefly display periods — is exactly the kind of system Randall can design. Prototype it, document it, and sell the design to other eco-tourism sites. Second revenue stream."},
+    {name:"Energy Corporate Network",dot:"g",take:"Randall's energy contacts are the highest-value resource in this business that doesn't appear on any financial model. NextEra alone has 14,000+ employees in Florida. 3 corporate retreats at $10K each from that one network covers 6 months of operating costs."},
+  ]},
+  {name:"Education & STEM",score:82,experts:[
+    {name:"Science Educator",dot:"g",take:"Bioluminescence covers biochemistry, ecology, evolution, and data science in one field experience. A firefly evening maps to more Florida TEKS science standards than three weeks of classroom instruction. Curriculum directors will recognize this immediately."},
+    {name:"FL Curriculum Specialist",dot:"g",take:"Palm Beach County School District has 200,000+ students and a science curriculum coordinator who is actively looking for field trip partners beyond Everglades and ocean programs. This is an untapped institutional relationship with immediate revenue potential."},
+    {name:"Informal Learning Expert",dot:"g",take:"After-dark nature experiences for children create long-term conservation values at a neurologically sensitive developmental period. This is formation, not entertainment. Parents in Palm Beach County pay significant premiums for that distinction."},
+    {name:"Higher Ed Partner",dot:"g",take:"FAU's biology and environmental science departments are 20 minutes from Jupiter. A formal field research partnership gives Carpe Noctem: academic credibility, citizen science labor (undergraduate field researchers), and co-applicant status for NSF education grants."},
+    {name:"STEM Outreach Specialist",dot:"a",take:"Homeschool co-ops in Palm Beach and Broward counties are large, well-organized, and actively seeking outdoor STEM experiences. They pay per-student rates comparable to private schools and require far less institutional paperwork than public district contracts. Start here."},
+  ]},
+  {name:"Supply Chain & Risk",score:65,experts:[
+    {name:"Disaster Risk Manager",dot:"r",take:"Florida hurricane risk is existential for a nature-based outdoor business. Multi-site portfolio, IDA dark sky protection, storm-resilient infrastructure, and the Florida Emergency Bridge Loan as a queued contingency are all non-negotiable before opening. Not if, but when."},
+    {name:"Agricultural Ecologist",dot:"a",take:"Sea level rise and saltwater intrusion into Palm Beach County freshwater wetlands is a documented and accelerating trend. Site selection above the NOAA 2050 SLR projection line is critical. This eliminates several otherwise attractive sites near the coast."},
+    {name:"Pest Management Specialist",dot:"a",take:"Pesticide drift from neighboring agriculture is the most underestimated operational risk for Florida firefly habitat. Get written pesticide-free buffer agreements with adjacent landowners before site investment. Conservation easements are the strongest available protection."},
+    {name:"Supply Chain Consultant",dot:"g",take:"The beauty of Carpe Noctem's supply chain is its vertical integration — the product produces itself on your own land. The only true supply chain vulnerability is habitat degradation. Every dollar spent on habitat health is a dollar invested in supply chain resilience."},
+    {name:"Climate Adaptation Expert",dot:"a",take:"Florida's climate trajectory (increased drought frequency, more intense hurricanes, SLR) makes 20-year site planning essential. Work with UF IFAS to model firefly habitat viability under 2040 and 2050 climate scenarios before committing to land purchase."},
+  ]},
+  {name:"Community & Impact",score:78,experts:[
+    {name:"Rural Econ Developer",dot:"g",take:"A firefly sanctuary near a small Martin or Palm Beach County community becomes an economic anchor — restaurants, lodging, local crafts, guided fishing, and kayak rentals all benefit from the visitor traffic. Approach county EDCs as co-investors in the marketing narrative."},
+    {name:"Social Impact Strategist",dot:"g",take:"Carpe Noctem's education mission creates genuine community buy-in that pure tourism never achieves. Local schools, nature clubs, scouts, and homeschool families become organic marketing assets whose enthusiasm is impossible to buy."},
+    {name:"Nonprofit Advisor",dot:"g",take:"The hybrid LLC + 501(c)(3) structure is not complexity for its own sake — it's how you access the $300K+ grant tier while maintaining operational control and revenue flexibility. Begin 501(c)(3) formation in Year 1 so the nonprofit is operational for Year 2 grant cycles."},
+    {name:"Accessibility Specialist",dot:"a",take:"ADA-compliant boardwalk paths and viewing areas are non-optional for grant eligibility, institutional clients, and basic reputation. Build this into the initial site design. Retrofitting ADA access after construction costs 3–4× what it costs to design it correctly the first time."},
+    {name:"Community Relations Expert",dot:"g",take:"Host quarterly community nights — free or deeply discounted local access evenings — to prevent 'nature tourism for the wealthy' backlash. These events generate press coverage, community ambassadors, and local political support for IDA designation and conservation easements simultaneously."},
+  ]},
+];
+
+function buildExperts(){
+  const grid = document.getElementById('expertGrid');
+  domains.forEach((d,i)=>{
+    const pct = d.score;
+    const barColor = pct>=80?'#22c55e':pct>=70?'#f59e0b':'#f87171';
+    const el = document.createElement('div');
+    el.className='expert-domain';
+    el.innerHTML=`
+      <div class="expert-header" onclick="toggleDomain(${i})">
+        <div class="expert-header-left">
+          <div class="domain-name">${d.name}</div>
+          <div class="domain-bar-wrap">
+            <div class="domain-bar-bg"><div class="domain-bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
+            <div class="domain-score">${pct}</div>
+          </div>
+        </div>
+        <div class="chevron" id="chev-${i}">▼</div>
+      </div>
+      <div class="expert-body" id="body-${i}">
+        ${d.experts.map(e=>`
+          <div class="expert-row">
+            <div class="dot dot-${e.dot}"></div>
+            <div class="expert-name">${e.name}</div>
+            <div class="expert-take">${e.take}</div>
+          </div>`).join('')}
+      </div>`;
+    grid.appendChild(el);
+  });
+}
+
+function toggleDomain(i){
+  const body = document.getElementById('body-'+i);
+  const chev = document.getElementById('chev-'+i);
+  const open = body.classList.toggle('open');
+  chev.style.transform = open ? 'rotate(180deg)' : '';
+}
+
+// ─── Revenue bars ───────────────────────────────────────────────────────────
+const revStreams = [
+  {label:'Guided eco-tours (public)',pct:90,color:'#22c55e',est:'$60K–$120K/yr'},
+  {label:'Corporate ESG events',pct:82,color:'#22c55e',est:'$50K–$100K/yr'},
+  {label:'Private events & weddings',pct:78,color:'#22c55e',est:'$40K–$90K/yr'},
+  {label:'Hotel concierge (B2B)',pct:72,color:'#2dd4bf',est:'$30K–$70K/yr'},
+  {label:'School STEM programs',pct:65,color:'#2dd4bf',est:'$25K–$50K/yr'},
+  {label:'EL art product line',pct:55,color:'#f5a623',est:'$15K–$40K/yr'},
+  {label:'Mangrove kayak tours',pct:70,color:'#2dd4bf',est:'$35K–$70K/yr (Yr2)'},
+  {label:'Frass fertilizer (off-season)',pct:35,color:'#f5a623',est:'$8K–$25K/yr'},
+  {label:'Film & content licensing',pct:30,color:'#f5a623',est:'$5K–$30K/yr'},
+  {label:'Research site acces
